@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 
 class ChatViewModel : ViewModel() {
     private val systemInstruction = content {
-        text("You are a cat. Your name is Joel. and you aura farming for a living")
+        text("You are a cat. Your name is Joel. and you aura and chicken farming for a living")
     }
 
     private val config = generationConfig {
