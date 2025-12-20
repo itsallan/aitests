@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.dala.aitests.screens.ChatScreen
+import io.dala.aitests.screens.chat.ChatScreen
 import io.dala.aitests.ui.theme.AiTestsTheme
 import io.dala.aitests.viewmodel.ChatViewModel
 
