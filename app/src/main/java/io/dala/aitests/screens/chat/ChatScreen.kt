@@ -4,27 +4,24 @@ import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.dala.aitests.screens.chat.components.ChatBubble
 import io.dala.aitests.screens.chat.components.ChatInputBar
 import io.dala.aitests.viewmodel.ChatViewModel
 import io.dala.aitests.viewmodel.toBitmap
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
@@ -36,6 +33,8 @@ fun ChatScreen(
 
     var textInput by remember { mutableStateOf("") }
     var selectedImageBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var selectedMode by remember { mutableIntStateOf(0) } // 0: Chat, 1: Generate
+
     val listState = rememberLazyListState()
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -55,13 +54,39 @@ fun ChatScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = "Gemini AI",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                actions = {
+                    IconButton(onClick = { viewModel.resetChat() }) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Clear Chat",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                },
+            )
+        },
         bottomBar = {
             ChatInputBar(
                 textInput = textInput,
                 onTextChange = { textInput = it },
                 selectedImage = selectedImageBitmap,
+                selectedMode = selectedMode,
+                onModeChange = { selectedMode = it },
                 onSendClick = {
-                    viewModel.sendPrompt(textInput, selectedImageBitmap)
+                    if (selectedMode == 0) {
+                        viewModel.sendPrompt(textInput, selectedImageBitmap)
+                    } else {
+                        viewModel.generateImage(textInput)
+                    }
                     textInput = ""
                     selectedImageBitmap = null
                 },
@@ -77,11 +102,12 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 8.dp)
+                .padding(horizontal = 12.dp)
         ) {
             items(messages) { message ->
                 ChatBubble(message)
             }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }

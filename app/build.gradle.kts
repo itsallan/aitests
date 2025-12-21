@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
@@ -38,12 +39,15 @@ android {
             )
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-    kotlinOptions {
-        jvmTarget = "11"
+//    compileOptions {
+//        sourceCompatibility = JavaVersion.VERSION_21
+//        targetCompatibility = JavaVersion.VERSION_21
+//    }
+    kotlin {
+        jvmToolchain(21)
+        compilerOptions {
+            optIn.add("kotlin.RequiresOptIn")
+        }
     }
     buildFeatures {
         compose = true
@@ -71,4 +75,8 @@ dependencies {
     implementation(libs.generativeai)
     //viewmodel
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    //coil
+    implementation(libs.coil.compose)
+    //icons
+    implementation(libs.androidx.compose.material.icons.extended)
 }

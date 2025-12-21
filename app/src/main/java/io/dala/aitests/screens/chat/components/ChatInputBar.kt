@@ -15,10 +15,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,16 +31,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatInputBar(
     textInput: String,
     onTextChange: (String) -> Unit,
     selectedImage: Bitmap?,
+    selectedMode: Int,
+    onModeChange: (Int) -> Unit,
     onSendClick: () -> Unit,
     onAddPhotoClick: () -> Unit,
     isLoading: Boolean
 ) {
+    val options = listOf("Chat", "Generate")
+
     Surface(
         tonalElevation = 3.dp,
         shadowElevation = 8.dp
@@ -48,7 +56,22 @@ fun ChatInputBar(
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-            if (selectedImage != null) {
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+            ) {
+                options.forEachIndexed { index, label ->
+                    SegmentedButton(
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                        onClick = { onModeChange(index) },
+                        selected = index == selectedMode,
+                        label = { Text(label) }
+                    )
+                }
+            }
+
+            if (selectedImage != null && selectedMode == 0) {
                 Box(modifier = Modifier.padding(bottom = 8.dp)) {
                     Image(
                         bitmap = selectedImage.asImageBitmap(),
@@ -64,12 +87,14 @@ fun ChatInputBar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                IconButton(onClick = onAddPhotoClick) {
-                    Icon(
-                        imageVector = Icons.Default.AddCircle,
-                        contentDescription = "Add photo",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                if (selectedMode == 0) {
+                    IconButton(onClick = onAddPhotoClick) {
+                        Icon(
+                            imageVector = Icons.Default.AddCircle,
+                            contentDescription = "Add photo",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
 
                 OutlinedTextField(
@@ -78,7 +103,9 @@ fun ChatInputBar(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp),
-                    placeholder = { Text("Ask me anything...") },
+                    placeholder = {
+                        Text(if (selectedMode == 0) "Ask me anything..." else "Describe an image...")
+                    },
                     shape = RoundedCornerShape(28.dp),
                     maxLines = 4,
                 )

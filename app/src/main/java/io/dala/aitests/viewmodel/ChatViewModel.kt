@@ -6,9 +6,9 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.util.Log
 import com.google.ai.client.generativeai.GenerativeModel
+import com.google.ai.client.generativeai.type.content
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.ai.client.generativeai.type.content
 import io.dala.aitests.BuildConfig
 import io.dala.aitests.domain.models.ChatMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +18,11 @@ import kotlin.collections.toMutableList
 class ChatViewModel : ViewModel() {
     private val generativeModel = GenerativeModel(
         modelName = "gemini-2.5-flash",
+        apiKey = BuildConfig.apiKey
+    )
+
+    private val imageModel = GenerativeModel(
+        modelName = "gemini-2.5-flash-image",
         apiKey = BuildConfig.apiKey
     )
 
@@ -55,6 +60,44 @@ class ChatViewModel : ViewModel() {
             } catch (e: Exception) {
                 isLoading.value = false
                 Log.e("ChatViewModel", "Error sending prompt: $e")
+            }
+        }
+    }
+
+    fun generateImage(userPrompt: String) {
+        viewModelScope.launch {
+            try {
+                isLoading.value = true
+                chatMessages.value += ChatMessage("Generating: $userPrompt", isUser = true)
+
+                val response = imageModel.generateContent(userPrompt)
+
+                response.candidates.first().content.parts.forEachIndexed { index, part ->
+                    if (part is com.google.ai.client.generativeai.type.ImagePart) {
+                        Log.d("ChatViewModel", "Part $index is an Image: ${part.image.width}x${part.image.height}")
+                    } else if (part is com.google.ai.client.generativeai.type.TextPart) {
+                        Log.d("ChatViewModel", "Part $index is Text: ${part.text}")
+                    }
+                }
+
+                val generatedBitmap = response.candidates.first().content.parts
+                    .filterIsInstance<com.google.ai.client.generativeai.type.ImagePart>()
+                    .firstOrNull()?.image
+
+                if (generatedBitmap != null) {
+                    chatMessages.value += ChatMessage(
+                        text = "Image successfully generated.",
+                        isUser = false,
+                        image = generatedBitmap
+                    )
+                } else {
+                    val fallbackText = response.text ?: "No image or text returned."
+                    chatMessages.value += ChatMessage(text = fallbackText, isUser = false)
+                }
+                isLoading.value = false
+            } catch (e: Exception) {
+                isLoading.value = false
+                Log.e("ChatViewModel", "Generation failed: ${e.localizedMessage}")
             }
         }
     }
