@@ -64,21 +64,23 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-    fun generateImage(userPrompt: String) {
+    fun generateImage(userPrompt: String, baseImage: Bitmap? = null) {
         viewModelScope.launch {
             try {
                 isLoading.value = true
-                chatMessages.value += ChatMessage("Generating: $userPrompt", isUser = true)
 
-                val response = imageModel.generateContent(userPrompt)
+                chatMessages.value += ChatMessage(
+                    text = if (baseImage != null) "Editing image: $userPrompt" else "Generating: $userPrompt",
+                    isUser = true,
+                    image = baseImage
+                )
 
-                response.candidates.first().content.parts.forEachIndexed { index, part ->
-                    if (part is com.google.ai.client.generativeai.type.ImagePart) {
-                        Log.d("ChatViewModel", "Part $index is an Image: ${part.image.width}x${part.image.height}")
-                    } else if (part is com.google.ai.client.generativeai.type.TextPart) {
-                        Log.d("ChatViewModel", "Part $index is Text: ${part.text}")
-                    }
+                val inputContent = content {
+                    baseImage?.let { image(it) }
+                    text(userPrompt)
                 }
+
+                val response = imageModel.generateContent(inputContent)
 
                 val generatedBitmap = response.candidates.first().content.parts
                     .filterIsInstance<com.google.ai.client.generativeai.type.ImagePart>()
@@ -86,18 +88,19 @@ class ChatViewModel : ViewModel() {
 
                 if (generatedBitmap != null) {
                     chatMessages.value += ChatMessage(
-                        text = "Image successfully generated.",
+                        text = if (baseImage != null) "Here is your edited image:" else "Image successfully generated.",
                         isUser = false,
                         image = generatedBitmap
                     )
                 } else {
-                    val fallbackText = response.text ?: "No image or text returned."
+                    val fallbackText = response.text ?: "The model couldn't process this request."
                     chatMessages.value += ChatMessage(text = fallbackText, isUser = false)
                 }
                 isLoading.value = false
             } catch (e: Exception) {
                 isLoading.value = false
-                Log.e("ChatViewModel", "Generation failed: ${e.localizedMessage}")
+                Log.e("ChatViewModel", "Process failed: ${e.localizedMessage}")
+                chatMessages.value += ChatMessage(text = "Error: ${e.localizedMessage}", isUser = false)
             }
         }
     }

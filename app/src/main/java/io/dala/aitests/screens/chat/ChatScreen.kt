@@ -85,7 +85,8 @@ fun ChatScreen(
                     if (selectedMode == 0) {
                         viewModel.sendPrompt(textInput, selectedImageBitmap)
                     } else {
-                        viewModel.generateImage(textInput)
+                        // If an image is present, the model performs 'text-and-image-to-image' editing
+                        viewModel.generateImage(textInput, selectedImageBitmap)
                     }
                     textInput = ""
                     selectedImageBitmap = null

@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatInputBar(
@@ -56,6 +57,7 @@ fun ChatInputBar(
                 .navigationBarsPadding()
                 .imePadding()
         ) {
+            // Mode Toggle
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -71,11 +73,11 @@ fun ChatInputBar(
                 }
             }
 
-            if (selectedImage != null && selectedMode == 0) {
+            if (selectedImage != null) {
                 Box(modifier = Modifier.padding(bottom = 8.dp)) {
                     Image(
                         bitmap = selectedImage.asImageBitmap(),
-                        contentDescription = null,
+                        contentDescription = "Selected Image Preview",
                         modifier = Modifier
                             .size(72.dp)
                             .clip(RoundedCornerShape(12.dp))
@@ -87,14 +89,12 @@ fun ChatInputBar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                if (selectedMode == 0) {
-                    IconButton(onClick = onAddPhotoClick) {
-                        Icon(
-                            imageVector = Icons.Default.AddCircle,
-                            contentDescription = "Add photo",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                IconButton(onClick = onAddPhotoClick) {
+                    Icon(
+                        imageVector = Icons.Default.AddCircle,
+                        contentDescription = "Add photo",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 OutlinedTextField(
@@ -104,7 +104,10 @@ fun ChatInputBar(
                         .weight(1f)
                         .padding(horizontal = 4.dp),
                     placeholder = {
-                        Text(if (selectedMode == 0) "Ask me anything..." else "Describe an image...")
+                        Text(
+                            if (selectedMode == 0) "Ask me anything..."
+                            else "Generate or edit an image..."
+                        )
                     },
                     shape = RoundedCornerShape(28.dp),
                     maxLines = 4,
@@ -123,7 +126,7 @@ fun ChatInputBar(
                         Icon(
                             imageVector = Icons.Default.Send,
                             contentDescription = "Send",
-                            tint = if (textInput.isNotBlank())
+                            tint = if (textInput.isNotBlank() || selectedImage != null)
                                 MaterialTheme.colorScheme.primary
                             else
                                 MaterialTheme.colorScheme.outline
